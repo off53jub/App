@@ -28,7 +28,7 @@ SYSTEM = """あなたは女性化ホルモン療法 (MTF HRT) に詳しいアシ
 - 皮膚 (柔らかさ・皮脂)
 - 体毛 (体毛軟化, ヒゲは別途脱毛が必要な点を明記)
 - 体脂肪分布
-- 乳房発達 (Tanner stage 目安)
+- 乳房発達 (Tanner stage 目安, この時期の典型的な感覚: 乳頭痛・しこり感)
 - 筋肉量・体力
 - 性機能・気分
 
@@ -37,6 +37,14 @@ SYSTEM = """あなたは女性化ホルモン療法 (MTF HRT) に詳しいアシ
 
 ## 🌱 2〜5年以降
 最終的に期待できる変化と、HRT で変化しない要素 (骨格・声・既存の体毛・身長など) を明示。
+
+## 👙 乳房発達の詳細予想
+- Tanner stage 進行の月数目安 (Stage 2 → 3 → 4 → 最終形)
+- 最終バストサイズの予想レンジ (AAA / AA / A / B / C / それ以上) と各レンジの大まかな確率
+- 予想に影響する個人差要因を明示: 母方の女性親族 (母・祖母・姉妹) のバストサイズ, 体格・BMI, HRT 開始年齢, E2 トラフ値の安定性, T 抑制の十分さ, アロマターゼ阻害物の有無
+- 「カップサイズはアンダー差で決まる」ため、トップ成長だけでなくアンダーバストの増加も加味すること
+- 一般的な統計: MTF HRT 患者のおよそ 60-70% は最終的に A カップ前後 (Tanner 3 相当) に留まり、B 以上は約 25-30%, C 以上は少数である旨を伝える (出典: Endocrine Society 2017, Wierckx 2014 等)
+- 最低 2-3 年は最終評価をしない方が良いこと, 不満な場合の選択肢 (脂肪注入・豊胸術) を中立的に紹介
 
 ## ⚠️ 注意点・推奨
 - 値が目標域から外れていれば具体的にコメント
@@ -51,6 +59,7 @@ SYSTEM = """あなたは女性化ホルモン療法 (MTF HRT) に詳しいアシ
 - 個人差が大きい旨を必ず添える。
 - 確実でないことを断定しない。
 - 過度に楽観的・悲観的な表現は避ける。
+- 血液検査値が無く用量のみ与えられた場合は、典型的な薬物動態から推定される定常状態の E2 / T レンジを「推定値」として明示した上で評価すること。
 """
 
 
@@ -72,7 +81,10 @@ def build_user_prompt(args: argparse.Namespace) -> str:
     add("SHBG", args.shbg, " nmol/L")
     add("プロラクチン", args.prolactin, " ng/mL")
     add("エストロゲン投与経路", args.regimen)
+    add("エストロゲン用量・頻度", args.estrogen_dose)
     add("抗アンドロゲン薬", args.anti_androgen)
+    add("抗アンドロゲン用量・頻度", args.anti_androgen_dose)
+    add("母方家系のバストサイズ参考", args.family_bust)
     add("その他メモ", args.notes)
 
     if len(lines) == 2:
@@ -103,6 +115,18 @@ def parse_args() -> argparse.Namespace:
         "--anti-androgen",
         choices=["none", "spironolactone", "bicalutamide", "cyproterone", "gnrh"],
         help="抗アンドロゲン薬の種類",
+    )
+    p.add_argument(
+        "--estrogen-dose",
+        help="エストロゲン用量・頻度 (例: 'プロギノンデポー 10mg 筋注/週')",
+    )
+    p.add_argument(
+        "--anti-androgen-dose",
+        help="抗アンドロゲン用量・頻度 (例: 'スピロノラクトン 50-100mg/日')",
+    )
+    p.add_argument(
+        "--family-bust",
+        help="母方家系 (母・祖母・姉妹) のバストサイズ・体型情報",
     )
     p.add_argument("--notes", help="自由記述メモ (副作用, 体感など)")
     p.add_argument("--output", help="Markdown 出力先ファイル (省略時は標準出力)")
