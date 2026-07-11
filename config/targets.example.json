@@ -1,0 +1,19 @@
+[
+  {
+    "id": "example-live-2026",
+    "name": "サンプル: ○○ LIVE 2026 東京公演",
+    "url": "https://example.com/event/12345",
+    "render_js": true,
+    "check_interval_sec": 300,
+    "sale_start_at": "2026-08-01T10:00:00+09:00",
+    "burst_window_sec": 300,
+    "burst_interval_sec": 5,
+    "notify_channels": ["ntfy"],
+    "enabled": true,
+    "rule": {
+      "selector": ".sale-status",
+      "available_if_contains": ["受付中", "販売中", "予約受付中"],
+      "unavailable_if_contains": ["完売", "販売終了", "受付終了", "SOLD OUT"]
+    }
+  }
+]

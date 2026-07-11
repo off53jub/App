@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticket Watcher</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>🎫 Ticket Watcher</h1>
+  <p class="lead">チケット販売ページの状態を監視し、変化があれば即通知します。申し込み自体は必ずご自身で行ってください。</p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>監視中のターゲット</h2>
+    {% if rows|length == 0 %}
+      <p class="empty">まだ監視対象がありません。下のフォームから追加してください。</p>
+    {% else %}
+    <table id="target-table">
+      <thead>
+        <tr>
+          <th>状態</th>
+          <th>名前</th>
+          <th>URL</th>
+          <th>最終チェック</th>
+          <th>状態変化</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr data-id="{{ row.target.id }}">
+          <td><span class="badge status-{{ row.state.last_status }}">{{ row.state.last_status }}</span></td>
+          <td>{{ row.target.name }}{% if not row.target.enabled %} <span class="badge status-disabled">停止中</span>{% endif %}</td>
+          <td><a href="{{ row.target.url }}" target="_blank" rel="noopener">開く</a></td>
+          <td class="mono">{{ row.state.last_checked_at or "-" }}</td>
+          <td class="mono">{{ row.state.last_status_changed_at or "-" }}</td>
+          <td class="actions">
+            <form method="post" action="/targets/{{ row.target.id }}/toggle" style="display:inline">
+              <button type="submit">{{ "停止" if row.target.enabled else "再開" }}</button>
+            </form>
+            <form method="post" action="/targets/{{ row.target.id }}/delete" style="display:inline"
+                  onsubmit="return confirm('削除しますか?');">
+              <button type="submit" class="danger">削除</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>ターゲットを追加</h2>
+    <form method="post" action="/targets" class="target-form">
+      <label>名前<input type="text" name="name" required placeholder="例: ○○ LIVE 2026 東京公演"></label>
+      <label>URL<input type="url" name="url" required placeholder="https://example.com/event/123"></label>
+
+      <label class="checkbox"><input type="checkbox" name="render_js" value="true" checked> JSレンダリングが必要なサイト(大手プラットフォームは基本ON)</label>
+
+      <label>平常時のチェック間隔(秒)<input type="number" name="check_interval_sec" value="300" min="5"></label>
+      <label>発売予定日時(任意, ISO8601 例 2026-08-01T10:00:00+09:00)<input type="text" name="sale_start_at" placeholder="未定なら空欄のままでOK"></label>
+      <label>発売直前の高頻度チェック時間幅(秒)<input type="number" name="burst_window_sec" value="300" min="0"></label>
+      <label>発売直前のチェック間隔(秒)<input type="number" name="burst_interval_sec" value="5" min="5"></label>
+
+      <label>通知チャンネル(カンマ区切り: ntfy, discord, email, console)<input type="text" name="notify_channels" value="ntfy"></label>
+
+      <fieldset>
+        <legend>状態判定ルール</legend>
+        <label>CSSセレクタ(任意, 未指定ならページ全体を判定)<input type="text" name="selector" placeholder="例: .sale-status"></label>
+        <label>「受付中」とみなすキーワード(カンマ区切り)<input type="text" name="available_keywords" value="受付中,販売中,予約受付中"></label>
+        <label>「受付不可」とみなすキーワード(カンマ区切り・優先判定)<input type="text" name="unavailable_keywords" value="完売,販売終了,受付終了,SOLD OUT"></label>
+      </fieldset>
+
+      <button type="submit" class="primary">追加</button>
+    </form>
+  </section>
+
+  <section class="panel notice">
+    <h2>ご利用にあたって</h2>
+    <ul>
+      <li>本ツールは受付状態の監視と通知のみを行います。フォームの自動送信・CAPTCHA回避・抽選/整理券システムの突破は行いません。</li>
+      <li>監視先サイトの利用規約・robots.txtを確認し、規約で禁止されている場合は利用しないでください。</li>
+      <li>チェック間隔は必要以上に短くせず、サーバーに負荷をかけないようご協力ください。</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+async function refresh() {
+  try {
+    const res = await fetch('/api/targets');
+    const data = await res.json();
+    const tbody = document.querySelector('#target-table tbody');
+    if (!tbody) return;
+    data.forEach(t => {
+      const row = document.querySelector(`tr[data-id="${t.id}"]`);
+      if (!row) return;
+      const badge = row.querySelector('.badge.status-' + t.status) || row.querySelector('.badge');
+      if (badge) {
+        badge.className = 'badge status-' + t.status;
+        badge.textContent = t.status;
+      }
+      const cells = row.querySelectorAll('td.mono');
+      if (cells[0]) cells[0].textContent = t.last_checked_at || '-';
+      if (cells[1]) cells[1].textContent = t.last_status_changed_at || '-';
+    });
+  } catch (e) {
+    console.error(e);
+  }
+}
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

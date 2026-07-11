@@ -4,3 +4,7 @@ __pycache__/
 venv/
 .env
 body.md
+
+# Ticket Watcher: 実データ(監視対象の個人設定・実行時状態)はコミットしない
+config/targets.json
+data/
